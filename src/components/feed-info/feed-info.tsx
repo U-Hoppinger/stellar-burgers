@@ -1,4 +1,7 @@
 import { FeedInfoUI } from '@ui';
+import { useMemo } from 'react';
+
+import { useSelector } from '../../services/store';
 
 import type { TOrder } from '@utils-types';
 
@@ -9,18 +12,11 @@ const getOrders = (orders: TOrder[], status: string): number[] =>
     .slice(0, 20);
 
 export const FeedInfo = (): React.JSX.Element => {
-  const feed = {
-    orders: [],
-    total: 0,
-    totalToday: 0,
-    isLoading: false,
-    error: null,
-  };
-  const orders: TOrder[] = [];
+  const feed = useSelector((state) => state.feed);
 
-  const readyOrders = getOrders(orders, 'done');
+  const readyOrders = useMemo(() => getOrders(feed.orders, 'done'), [feed.orders]);
 
-  const pendingOrders = getOrders(orders, 'pending');
+  const pendingOrders = useMemo(() => getOrders(feed.orders, 'pending'), [feed.orders]);
 
   return (
     <FeedInfoUI readyOrders={readyOrders} pendingOrders={pendingOrders} feed={feed} />
