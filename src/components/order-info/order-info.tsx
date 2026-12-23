@@ -1,25 +1,47 @@
-import { Preloader, OrderInfoUI } from '@ui';
-import { useMemo } from 'react';
+import { OrderInfoUI, Preloader } from '@ui';
+import { useEffect, useMemo } from 'react';
+import { useParams } from 'react-router-dom';
+
+import { selectIngredients } from '../../services/slices/ingredientsSlice';
+import {
+  clearOrderInfo,
+  fetchOrderByNumber,
+  selectOrderInfo,
+  selectOrderInfoError,
+  selectOrderInfoLoading,
+} from '../../services/slices/orderInfoSlice';
+import { useDispatch, useSelector } from '../../services/store';
 
 import type { TIngredient } from '@utils-types';
 
 export const OrderInfo = (): React.JSX.Element => {
-  /** TODO: взять переменные orderData и ingredients из стора */
-  const orderData = {
-    createdAt: '',
-    ingredients: [],
-    _id: '',
-    status: '',
-    name: '',
-    updatedAt: 'string',
-    number: 0,
-  };
+  const dispatch = useDispatch();
+  const { number } = useParams<{ number: string }>();
 
-  const ingredients: TIngredient[] = [];
+  const orderNumber = Number(number);
 
-  /* Готовим данные для отображения */
+  const ingredients = useSelector(selectIngredients);
+  const orderData = useSelector(selectOrderInfo);
+  const isLoading = useSelector(selectOrderInfoLoading);
+  const error = useSelector(selectOrderInfoError);
+
+  useEffect(() => {
+    if (!Number.isSafeInteger(orderNumber) || orderNumber <= 0) {
+      return;
+    }
+
+    const request = dispatch(fetchOrderByNumber(orderNumber));
+
+    return (): void => {
+      request.abort();
+      dispatch(clearOrderInfo());
+    };
+  }, [dispatch, orderNumber]);
+
   const orderInfo = useMemo(() => {
-    if (!orderData || !ingredients.length) return null;
+    if (!orderData || orderData.number !== orderNumber || !ingredients.length) {
+      return null;
+    }
 
     const date = new Date(orderData.createdAt);
 
@@ -29,6 +51,7 @@ export const OrderInfo = (): React.JSX.Element => {
       (acc: TIngredientsWithCount, item) => {
         if (!acc[item]) {
           const ingredient = ingredients.find((ing) => ing._id === item);
+
           if (ingredient) {
             acc[item] = {
               ...ingredient,
@@ -55,9 +78,21 @@ export const OrderInfo = (): React.JSX.Element => {
       date,
       total,
     };
-  }, [orderData, ingredients]);
+  }, [orderData, ingredients, orderNumber]);
 
-  if (!orderInfo) {
+  if (!Number.isSafeInteger(orderNumber) || orderNumber <= 0) {
+    return <p className="text text_type_main-medium">Некорректный номер заказа</p>;
+  }
+
+  if (error) {
+    return (
+      <p className="text text_type_main-medium">
+        Не удалось загрузить информацию о заказе: {error}
+      </p>
+    );
+  }
+
+  if (isLoading || !orderInfo) {
     return <Preloader />;
   }
 
