@@ -13,6 +13,7 @@ import {
 import { Preloader } from '@ui';
 import { useEffect } from 'react';
 import {
+  Navigate,
   Outlet,
   Route,
   Routes,
@@ -27,6 +28,11 @@ import {
   selectIngredientsError,
   selectIngredientsLoading,
 } from '../../services/slices/ingredientsSlice';
+import {
+  checkUserAuth,
+  selectIsAuthenticated,
+  selectIsAuthChecked,
+} from '../../services/slices/userSlice';
 import { useDispatch, useSelector } from '../../services/store';
 
 import type { Location } from 'react-router-dom';
@@ -40,6 +46,7 @@ const App = (): React.JSX.Element => {
 
   useEffect(() => {
     void dispatch(fetchIngredients());
+    void dispatch(checkUserAuth());
   }, [dispatch]);
 
   return (
@@ -79,10 +86,53 @@ const IngredientsLayout = (): React.JSX.Element => {
 };
 
 const ProtectedRoute = (): React.JSX.Element => {
+  const location = useLocation();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const isAuthChecked = useSelector(selectIsAuthChecked);
+
+  if (!isAuthChecked) {
+    return <Preloader />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
   return <Outlet />;
 };
 
 const GuestRoute = (): React.JSX.Element => {
+  const location = useLocation();
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const isAuthChecked = useSelector(selectIsAuthChecked);
+
+  const state = location.state as {
+    from?: Location;
+  } | null;
+
+  if (!isAuthChecked) {
+    return <Preloader />;
+  }
+
+  if (isAuthenticated) {
+    const from = state?.from;
+
+    return (
+      <Navigate
+        to={
+          from
+            ? {
+                pathname: from.pathname,
+                search: from.search,
+                hash: from.hash,
+              }
+            : '/'
+        }
+        replace
+      />
+    );
+  }
+
   return <Outlet />;
 };
 
@@ -142,11 +192,6 @@ const RouteComponent = (): React.JSX.Element => {
           <Route path="/ingredients/:id" element={<IngredientPage />} />
 
           <Route path="/feed/:number" element={<OrderPage />} />
-
-          <Route element={<ProtectedRoute />}>
-            <Route path="/profile/orders" element={<ProfileOrders />} />
-            <Route path="/profile/orders/:number" element={<OrderPage />} />
-          </Route>
         </Route>
 
         <Route element={<GuestRoute />}>
@@ -158,6 +203,11 @@ const RouteComponent = (): React.JSX.Element => {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
+
+          <Route element={<IngredientsLayout />}>
+            <Route path="/profile/orders" element={<ProfileOrders />} />
+            <Route path="/profile/orders/:number" element={<OrderPage />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<NotFound404 />} />
@@ -179,8 +229,10 @@ const RouteComponent = (): React.JSX.Element => {
               path="/feed/:number"
               element={<OrderModal onClose={handleModalClose} />}
             />
+          </Route>
 
-            <Route element={<ProtectedRoute />}>
+          <Route element={<ProtectedRoute />}>
+            <Route element={<IngredientsLayout />}>
               <Route
                 path="/profile/orders/:number"
                 element={<OrderModal onClose={handleModalClose} />}
