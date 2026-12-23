@@ -11,6 +11,7 @@ import {
   ResetPassword,
 } from '@pages';
 import { Preloader } from '@ui';
+import { clsx } from 'clsx';
 import { useEffect } from 'react';
 import {
   Navigate,
@@ -70,7 +71,7 @@ const IngredientsLayout = (): React.JSX.Element => {
 
   if (error) {
     return (
-      <p className={`${styles.message} text text_type_main-medium`}>
+      <p className={clsx(styles.message, 'text text_type_main-medium')}>
         Не удалось загрузить ингредиенты: {error}
       </p>
     );
@@ -78,7 +79,9 @@ const IngredientsLayout = (): React.JSX.Element => {
 
   if (!ingredients.length) {
     return (
-      <p className={`${styles.message} text text_type_main-medium`}>Нет ингредиентов</p>
+      <p className={clsx(styles.message, 'text text_type_main-medium')}>
+        Нет ингредиентов
+      </p>
     );
   }
 
@@ -138,7 +141,7 @@ const GuestRoute = (): React.JSX.Element => {
 
 const IngredientPage = (): React.JSX.Element => (
   <main className={styles.detailPageWrap}>
-    <h1 className={`${styles.detailHeader} text text_type_main-large`}>
+    <h1 className={clsx(styles.detailHeader, 'text text_type_main-large')}>
       Детали ингредиента
     </h1>
     <IngredientDetails />
@@ -150,7 +153,7 @@ const OrderPage = (): React.JSX.Element => {
 
   return (
     <main className={styles.detailPageWrap}>
-      <h1 className={`${styles.detailHeader} text text_type_digits-default`}>
+      <h1 className={clsx(styles.detailHeader, 'text text_type_digits-default')}>
         #{number}
       </h1>
       <OrderInfo />

@@ -1,50 +1,42 @@
-import { resetPasswordApi } from '@api';
-import { Preloader } from '@ui';
 import { ResetPasswordUI } from '@ui-pages';
-import { type SyntheticEvent, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { type SyntheticEvent, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+import { resetPassword } from '../../services/slices/passwordThunks';
+import { useDispatch } from '../../services/store';
 
 export const ResetPassword = (): React.JSX.Element => {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
-  const [error, setError] = useState<Error | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | undefined>(undefined);
 
   const handleSubmit = (e: SyntheticEvent): void => {
     e.preventDefault();
 
-    if (isLoading || !password || !token.trim()) return;
+    setError(undefined);
 
-    setError(null);
-    setIsLoading(true);
-
-    void resetPasswordApi({
-      password,
-      token: token.trim(),
-    })
-      .then(() => {
+    void dispatch(resetPassword({ password, token })).then((result) => {
+      if (resetPassword.fulfilled.match(result)) {
         localStorage.removeItem('resetPassword');
         void navigate('/login', { replace: true });
-      })
-      .catch((err: Error) => {
-        setError(err);
-        setIsLoading(false);
-      });
+      } else {
+        setError(result.error.message ?? 'Не удалось изменить пароль');
+      }
+    });
   };
 
-  if (localStorage.getItem('resetPassword') !== 'true') {
-    return <Navigate to="/forgot-password" replace />;
-  }
-
-  if (isLoading) {
-    return <Preloader />;
-  }
+  useEffect(() => {
+    if (!localStorage.getItem('resetPassword')) {
+      void navigate('/forgot-password', { replace: true });
+    }
+  }, [navigate]);
 
   return (
     <ResetPasswordUI
-      errorText={error?.message}
+      errorText={error}
       password={password}
       token={token}
       setPassword={setPassword}

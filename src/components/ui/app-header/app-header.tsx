@@ -4,6 +4,7 @@ import {
   ProfileIcon,
   Logo,
 } from '@krgaa/react-developer-burger-ui-components';
+import { clsx } from 'clsx';
 import { Link, NavLink, useMatch } from 'react-router-dom';
 
 import type { TAppHeaderUIProps } from './type';
@@ -14,11 +15,11 @@ export const AppHeaderUI = ({ userName }: TAppHeaderUIProps): React.JSX.Element 
   const isIngredientPage = Boolean(useMatch('/ingredients/:id'));
 
   const getLinkClass = (isActive: boolean): string =>
-    `${styles.link} ${isActive ? styles.link_active : ''}`;
+    clsx(styles.link, isActive && styles.link_active);
 
   return (
     <header className={styles.header}>
-      <nav className={`${styles.menu} p-4`}>
+      <nav className={clsx(styles.menu, 'p-4')}>
         <div className={styles.menu_part_left}>
           <NavLink
             to="/"
@@ -52,7 +53,7 @@ export const AppHeaderUI = ({ userName }: TAppHeaderUIProps): React.JSX.Element 
         <NavLink
           to="/profile"
           className={({ isActive }) =>
-            `${getLinkClass(isActive)} ${styles.link_position_last}`
+            clsx(getLinkClass(isActive), styles.link_position_last)
           }
         >
           {({ isActive }) => (
