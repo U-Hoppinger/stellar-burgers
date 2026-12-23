@@ -10,6 +10,8 @@ import {
   Register,
   ResetPassword,
 } from '@pages';
+import { Preloader } from '@ui';
+import { useEffect } from 'react';
 import {
   Outlet,
   Route,
@@ -19,6 +21,14 @@ import {
   useParams,
 } from 'react-router-dom';
 
+import {
+  fetchIngredients,
+  selectIngredients,
+  selectIngredientsError,
+  selectIngredientsLoading,
+} from '../../services/slices/ingredientsSlice';
+import { useDispatch, useSelector } from '../../services/store';
+
 import type { Location } from 'react-router-dom';
 
 import '../../index.css';
@@ -26,6 +36,12 @@ import '../../index.css';
 import styles from './app.module.css';
 
 const App = (): React.JSX.Element => {
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    void dispatch(fetchIngredients());
+  }, [dispatch]);
+
   return (
     <div className={styles.app}>
       <AppHeader />
@@ -36,12 +52,60 @@ const App = (): React.JSX.Element => {
 
 export default App;
 
+const IngredientsLayout = (): React.JSX.Element => {
+  const ingredients = useSelector(selectIngredients);
+  const isLoading = useSelector(selectIngredientsLoading);
+  const error = useSelector(selectIngredientsError);
+
+  if (isLoading) {
+    return <Preloader />;
+  }
+
+  if (error) {
+    return (
+      <p className={`${styles.message} text text_type_main-medium`}>
+        Не удалось загрузить ингредиенты: {error}
+      </p>
+    );
+  }
+
+  if (!ingredients.length) {
+    return (
+      <p className={`${styles.message} text text_type_main-medium`}>Нет ингредиентов</p>
+    );
+  }
+
+  return <Outlet />;
+};
+
 const ProtectedRoute = (): React.JSX.Element => {
   return <Outlet />;
 };
 
 const GuestRoute = (): React.JSX.Element => {
   return <Outlet />;
+};
+
+const IngredientPage = (): React.JSX.Element => (
+  <main className={styles.detailPageWrap}>
+    <h1 className={`${styles.detailHeader} text text_type_main-large`}>
+      Детали ингредиента
+    </h1>
+    <IngredientDetails />
+  </main>
+);
+
+const OrderPage = (): React.JSX.Element => {
+  const { number } = useParams();
+
+  return (
+    <main className={styles.detailPageWrap}>
+      <h1 className={`${styles.detailHeader} text text_type_digits-default`}>
+        #{number}
+      </h1>
+      <OrderInfo />
+    </main>
+  );
 };
 
 const OrderModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => {
@@ -71,12 +135,19 @@ const RouteComponent = (): React.JSX.Element => {
   return (
     <>
       <Routes location={background ?? location}>
-        <Route path="/" element={<ConstructorPage />} />
-        <Route path="/feed" element={<Feed />} />
+        <Route element={<IngredientsLayout />}>
+          <Route path="/" element={<ConstructorPage />} />
+          <Route path="/feed" element={<Feed />} />
 
-        <Route path="/ingredients/:id" element={<IngredientDetails />} />
+          <Route path="/ingredients/:id" element={<IngredientPage />} />
 
-        <Route path="/feed/:number" element={<OrderInfo />} />
+          <Route path="/feed/:number" element={<OrderPage />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/profile/orders" element={<ProfileOrders />} />
+            <Route path="/profile/orders/:number" element={<OrderPage />} />
+          </Route>
+        </Route>
 
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<Login />} />
@@ -87,8 +158,6 @@ const RouteComponent = (): React.JSX.Element => {
 
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
-          <Route path="/profile/orders" element={<ProfileOrders />} />
-          <Route path="/profile/orders/:number" element={<OrderInfo />} />
         </Route>
 
         <Route path="*" element={<NotFound404 />} />
@@ -96,25 +165,27 @@ const RouteComponent = (): React.JSX.Element => {
 
       {background && (
         <Routes>
-          <Route
-            path="/ingredients/:id"
-            element={
-              <Modal title="Детали ингредиента" onClose={handleModalClose}>
-                <IngredientDetails />
-              </Modal>
-            }
-          />
-
-          <Route
-            path="/feed/:number"
-            element={<OrderModal onClose={handleModalClose} />}
-          />
-
-          <Route element={<ProtectedRoute />}>
+          <Route element={<IngredientsLayout />}>
             <Route
-              path="/profile/orders/:number"
+              path="/ingredients/:id"
+              element={
+                <Modal title="Детали ингредиента" onClose={handleModalClose}>
+                  <IngredientDetails />
+                </Modal>
+              }
+            />
+
+            <Route
+              path="/feed/:number"
               element={<OrderModal onClose={handleModalClose} />}
             />
+
+            <Route element={<ProtectedRoute />}>
+              <Route
+                path="/profile/orders/:number"
+                element={<OrderModal onClose={handleModalClose} />}
+              />
+            </Route>
           </Route>
         </Routes>
       )}
