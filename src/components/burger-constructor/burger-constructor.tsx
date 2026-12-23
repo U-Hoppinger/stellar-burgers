@@ -1,35 +1,28 @@
 import { BurgerConstructorUI } from '@ui';
-import { useMemo } from 'react';
 
-import type { TConstructorIngredient, TConstructorState, TOrder } from '@utils-types';
+import {
+  selectConstructorItems,
+  selectConstructorPrice,
+} from '../../services/slices/constructorSlice';
+import { useSelector } from '../../services/store';
 
-export const BurgerConstructor = (): React.JSX.Element | null => {
-  /** TODO: Взять переменные constructorItems, orderRequest и orderModalData из стора */
-  const constructorItems: TConstructorState = {
-    bun: null,
-    ingredients: [],
-  };
+import type { TOrder } from '@utils-types';
+
+export const BurgerConstructor = (): React.JSX.Element => {
+  const constructorItems = useSelector(selectConstructorItems);
+  const price = useSelector(selectConstructorPrice);
+
   const orderRequest = false;
   const orderModalData: TOrder | null = null;
 
   const onOrderClick = (): void => {
     if (!constructorItems.bun || orderRequest) return;
-    // TODO: Оформить заказ
+    // TODO: Подключить оформление заказа
   };
 
   const closeOrderModal = (): void => {
-    // TODO: Закрыть модальное окно и сбросить заказ
+    // TODO: Подключить закрытие модального окна заказа
   };
-
-  const price = useMemo(
-    () =>
-      (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
-      constructorItems.ingredients.reduce(
-        (s: number, v: TConstructorIngredient) => s + v.price,
-        0
-      ),
-    [constructorItems]
-  );
 
   return (
     <BurgerConstructorUI
